@@ -1,0 +1,39 @@
+{
+  "name": "neon-dodge-3d",
+  "version": "1.0.0",
+  "description": "Neon Dodge 3D — Android APK, iOS IPA, and Windows EXE",
+  "main": "electron-main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/cli": "^6.1.2",
+    "@capacitor/ios": "^6.1.2",
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.mobiledev.neondodge3d",
+    "productName": "Neon Dodge 3D",
+    "directories": {
+      "output": "dist-exe"
+    },
+    "files": [
+      "electron-main.js",
+      "www/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ]
+    }
+  }
+}

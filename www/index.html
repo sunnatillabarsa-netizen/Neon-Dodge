@@ -1,0 +1,2455 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Neon Dodge 3D</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #060914;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #ffffff;
+    }
+
+    #game-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    #threeContainer {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .toast-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 14;
+      overflow: hidden;
+    }
+
+    .float-toast {
+      position: absolute;
+      left: 50%;
+      top: 38%;
+      transform: translate(-50%, 0);
+      font-size: 20px;
+      font-weight: 900;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
+      animation: floatUp 0.9s ease-out forwards;
+      white-space: nowrap;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(0.9); }
+      40% { opacity: 1; transform: translate(-50%, -26px) scale(1.12); }
+      100% { opacity: 0; transform: translate(-50%, -62px) scale(1); }
+    }
+
+    .hud {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .score-box {
+      background: rgba(8, 12, 28, 0.74);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 9px 13px;
+      backdrop-filter: blur(8px);
+    }
+
+    .score-main {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+
+    .score-sub-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-top: 3px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #94a3b8;
+    }
+
+    .coin-pill {
+      color: #fde047;
+    }
+
+    .scene-pill {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #7dd3fc;
+    }
+
+    .combo-badge {
+      display: inline-block;
+      margin-top: 4px;
+      margin-left: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(250, 204, 21, 0.22);
+      border: 1px solid rgba(250, 204, 21, 0.65);
+      color: #fde047;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .right-hud {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .status-badge {
+      border-radius: 10px;
+      padding: 6px 9px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .shield-badge {
+      background: rgba(14, 165, 233, 0.24);
+      border: 1px solid rgba(56, 189, 248, 0.75);
+      color: #7dd3fc;
+    }
+
+    .nitro-badge {
+      background: rgba(249, 115, 22, 0.26);
+      border: 1px solid rgba(251, 146, 60, 0.85);
+      color: #fdba74;
+    }
+
+    .slow-badge {
+      background: rgba(168, 85, 247, 0.26);
+      border: 1px solid rgba(192, 132, 252, 0.85);
+      color: #e9d5ff;
+    }
+
+    .hearts-box {
+      background: rgba(8, 12, 28, 0.74);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 7px 11px;
+      font-size: 18px;
+      letter-spacing: 2px;
+      color: #ff3b6b;
+      text-shadow: 0 0 10px rgba(255, 59, 107, 0.65);
+    }
+
+    .icon-btn {
+      pointer-events: auto;
+      background: rgba(8, 12, 28, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      border-radius: 12px;
+      width: 40px;
+      height: 40px;
+      font-size: 17px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.93);
+    }
+
+    .action-btn {
+      position: absolute;
+      bottom: 20px;
+      z-index: 12;
+      padding: 14px 18px;
+      border-radius: 16px;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      cursor: pointer;
+      backdrop-filter: blur(5px);
+      display: none;
+    }
+
+    .jump-btn {
+      right: 16px;
+      padding: 15px 22px;
+      border: 2px solid rgba(0, 229, 255, 0.85);
+      background: rgba(0, 229, 255, 0.22);
+      box-shadow: 0 0 22px rgba(0, 229, 255, 0.35);
+    }
+
+    .left-actions {
+      position: absolute;
+      left: 16px;
+      bottom: 20px;
+      z-index: 12;
+      display: flex;
+      gap: 8px;
+    }
+
+    .left-actions .action-btn {
+      position: static;
+    }
+
+    .nitro-btn {
+      border: 2px solid rgba(251, 146, 60, 0.9);
+      background: rgba(249, 115, 22, 0.25);
+      box-shadow: 0 0 20px rgba(249, 115, 22, 0.35);
+    }
+
+    .slow-btn {
+      border: 2px solid rgba(192, 132, 252, 0.9);
+      background: rgba(168, 85, 247, 0.25);
+      box-shadow: 0 0 20px rgba(168, 85, 247, 0.35);
+    }
+
+    .action-btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    .action-btn:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      overflow-y: auto;
+      background: rgba(5, 8, 18, 0.78);
+      backdrop-filter: blur(8px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      text-align: center;
+      z-index: 20;
+    }
+
+    .panel-card {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(12, 18, 38, 0.93);
+      border: 1px solid rgba(0, 229, 255, 0.3);
+      border-radius: 22px;
+      padding: 22px 18px;
+      box-shadow: 0 18px 55px rgba(0, 0, 0, 0.72);
+    }
+
+    .menu-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: 13px;
+      font-weight: 800;
+      gap: 8px;
+    }
+
+    .wallet-pill {
+      background: rgba(250, 204, 21, 0.16);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      color: #fde047;
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+
+    .record-pill {
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #7dd3fc;
+      padding: 5px 11px;
+      border-radius: 999px;
+    }
+
+    .game-title {
+      font-size: clamp(26px, 6vw, 38px);
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: #00e5ff;
+      text-shadow: 0 0 24px rgba(0, 229, 255, 0.75);
+      margin-bottom: 6px;
+    }
+
+    .game-sub {
+      font-size: 13px;
+      color: #cbd5e1;
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
+
+    .final-score {
+      font-size: 18px;
+      font-weight: 800;
+      color: #facc15;
+      margin-bottom: 14px;
+      line-height: 1.45;
+    }
+
+    .btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .btn-row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 13px 18px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, #00e5ff, #3b82f6);
+      color: #06101f;
+      font-size: 16px;
+      font-weight: 900;
+      letter-spacing: 0.7px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 229, 255, 0.35);
+    }
+
+    .secondary-btn {
+      width: 100%;
+      padding: 11px 8px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.07);
+      color: #e2e8f0;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .primary-btn:active, .secondary-btn:active {
+      transform: scale(0.97);
+    }
+
+    .modal-card {
+      text-align: left;
+      max-height: 88vh;
+      overflow-y: auto;
+      touch-action: pan-y;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 8px;
+    }
+
+    .modal-title {
+      font-size: 19px;
+      font-weight: 900;
+      color: #00e5ff;
+    }
+
+    .setting-row {
+      margin-bottom: 14px;
+    }
+
+    .setting-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #e2e8f0;
+      margin-bottom: 6px;
+    }
+
+    .toggle-btn {
+      padding: 5px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(0, 229, 255, 0.5);
+      background: rgba(0, 229, 255, 0.18);
+      color: #7dd3fc;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .toggle-btn.off {
+      border-color: rgba(148, 163, 184, 0.35);
+      background: rgba(148, 163, 184, 0.12);
+      color: #94a3b8;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #00e5ff;
+      cursor: pointer;
+      touch-action: pan-x;
+    }
+
+    input[type="text"], select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(6, 10, 24, 0.9);
+      color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 600;
+      touch-action: auto;
+    }
+
+    .seg-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .seg-btn {
+      padding: 9px 6px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.05);
+      color: #cbd5e1;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      border-color: #00e5ff;
+      background: rgba(0, 229, 255, 0.22);
+      color: #ffffff;
+    }
+
+    .diff-hint {
+      margin-top: 6px;
+      font-size: 12px;
+      color: #fde047;
+      font-weight: 600;
+    }
+
+    .tabs-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .item-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .shop-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 11px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .shop-item.equipped {
+      border-color: #00e5ff;
+      background: rgba(0, 229, 255, 0.1);
+    }
+
+    .shop-item-info {
+      flex: 1;
+    }
+
+    .shop-item-name {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .shop-item-desc {
+      font-size: 11.5px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    .shop-buy-btn {
+      padding: 8px 11px;
+      border-radius: 10px;
+      border: none;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      background: linear-gradient(135deg, #facc15, #f59e0b);
+      color: #1e1b08;
+    }
+
+    .shop-buy-btn.equip {
+      background: rgba(0, 229, 255, 0.2);
+      border: 1px solid #00e5ff;
+      color: #7dd3fc;
+    }
+
+    .shop-buy-btn.active-skin {
+      background: #10b981;
+      color: #052e16;
+    }
+
+    .shop-buy-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .lb-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 11px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 13px;
+    }
+
+    .lb-row.me {
+      border-color: #00e5ff;
+      background: rgba(0, 229, 255, 0.14);
+    }
+
+    .lb-rank {
+      font-weight: 900;
+      width: 28px;
+      color: #facc15;
+    }
+
+    .lb-name {
+      flex: 1;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .lb-meta {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-right: 8px;
+    }
+
+    .lb-score {
+      font-weight: 900;
+      color: #7dd3fc;
+    }
+
+    .region-filter-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrap">
+    <div id="threeContainer"></div>
+    <div class="toast-layer" id="toastLayer"></div>
+
+    <div class="hud">
+      <div class="score-box">
+        <div class="score-main">OCHKO: <span id="scoreVal">0</span></div>
+        <div class="score-sub-row">
+          <span>REKORD: <span id="bestVal">0</span></span>
+          <span class="coin-pill">🪙 <span id="hudCoinsVal">0</span></span>
+        </div>
+        <div>
+          <span class="scene-pill" id="scenePill">🏙️ Kiber-Shahar</span>
+          <span class="combo-badge hidden" id="comboBadge">COMBO x2</span>
+        </div>
+      </div>
+      <div class="right-hud">
+        <div class="status-badge nitro-badge hidden" id="nitroBadge">🔥 NITRO 5.0s</div>
+        <div class="status-badge slow-badge hidden" id="slowBadge">⏱️ SLOW 5.0s</div>
+        <div class="status-badge shield-badge hidden" id="shieldBadge">🛡️ QALQON</div>
+        <div class="hearts-box" id="heartsVal">♥ ♥ ♥</div>
+        <button class="icon-btn" id="muteBtn" aria-label="Ovozni o'chirish/yoqish">🔊</button>
+        <button class="icon-btn hidden" id="pauseBtn" aria-label="Pauza">⏸</button>
+      </div>
+    </div>
+
+    <div class="left-actions">
+      <button class="action-btn nitro-btn" id="nitroBtn">🔥 NITRO (<span id="nitroCountVal">2</span>)</button>
+      <button class="action-btn slow-btn" id="slowBtn">⏱️ SLOW (<span id="slowCountVal">1</span>)</button>
+    </div>
+    <button class="action-btn jump-btn" id="jumpBtn">SAKRASH</button>
+
+    <!-- Kirish / Pauza / Game Over Menyusi -->
+    <div class="overlay" id="overlay">
+      <div class="panel-card" id="menuCard">
+        <div class="menu-top-bar">
+          <div class="wallet-pill">🪙 <span id="menuCoinsVal">0</span> Tanga</div>
+          <div class="record-pill">🏆 Rekord: <span id="menuBestVal">0</span></div>
+        </div>
+        <div class="game-title" id="overlayTitle">NEON DODGE 3D</div>
+        <div class="game-sub" id="overlaySub">
+          Chap/o'ngga suring (yoki A/D) — kema tez va aniq buriladi. 8 ta kema skini, Nitro, Slow-Mo va 3 ta 3D sahnada rekord o'rnating!
+        </div>
+        <div class="final-score hidden" id="finalScore"></div>
+        <div class="btn-stack">
+          <button class="primary-btn" id="startBtn">BOSHLASH</button>
+          <button class="secondary-btn hidden" id="resumeBtn">DAVOM ETISH</button>
+          <div class="btn-row-3">
+            <button class="secondary-btn" id="openShopBtn">🛒 DO'KON</button>
+            <button class="secondary-btn" id="openLbBtn">🏆 REYTING</button>
+            <button class="secondary-btn" id="openSettingsBtn">⚙️ NASTROYKA</button>
+          </div>
+          <button class="secondary-btn hidden" id="backMenuBtn">BOSH MENYU</button>
+        </div>
+      </div>
+
+      <!-- Do'kon Paneli -->
+      <div class="panel-card modal-card hidden" id="shopCard">
+        <div class="modal-header">
+          <div class="modal-title">🛒 DO'KON</div>
+          <div class="wallet-pill">🪙 <span id="shopCoinsVal">0</span></div>
+          <button class="icon-btn" id="closeShopBtn" aria-label="Yopish">✕</button>
+        </div>
+
+        <div class="tabs-2">
+          <button class="seg-btn active" id="tabSkinsBtn">🚀 Skinlar (8)</button>
+          <button class="seg-btn" id="tabPowerBtn">⚡ Kuchlar (7)</button>
+        </div>
+
+        <div class="item-list" id="shopList"></div>
+
+        <button class="primary-btn" id="shopBackBtn">ORQAGA</button>
+      </div>
+
+      <!-- Reyting Paneli -->
+      <div class="panel-card modal-card hidden" id="lbCard">
+        <div class="modal-header">
+          <div class="modal-title">🏆 REYTING</div>
+          <button class="icon-btn" id="closeLbBtn" aria-label="Yopish">✕</button>
+        </div>
+
+        <div class="tabs-2">
+          <button class="seg-btn active" id="tabGlobalLbBtn">🌍 Global / Hudud</button>
+          <button class="seg-btn" id="tabLocalLbBtn">📱 Mahalliy (Siz)</button>
+        </div>
+
+        <div class="region-filter-row" id="lbProfileRow">
+          <input type="text" id="playerNameInput" maxlength="14" placeholder="Ismingiz" />
+          <select id="regionSelect">
+            <option value="UZ">🇺🇿 O'zbekiston</option>
+            <option value="KZ">🇰🇿 Qozog'iston</option>
+            <option value="TR">🇹🇷 Turkiya</option>
+            <option value="US">🇺🇸 AQSH</option>
+            <option value="EU">🇪🇺 Yevropa</option>
+          </select>
+        </div>
+
+        <div class="setting-row" id="globalFilterWrap">
+          <select id="lbFilterSelect">
+            <option value="ALL">🌍 Barcha hududlar (Global Top)</option>
+            <option value="UZ">🇺🇿 O'zbekiston reytingi</option>
+            <option value="KZ">🇰🇿 Qozog'iston reytingi</option>
+            <option value="TR">🇹🇷 Turkiya reytingi</option>
+            <option value="US">🇺🇸 AQSH reytingi</option>
+            <option value="EU">🇪🇺 Yevropa reytingi</option>
+          </select>
+        </div>
+
+        <div class="item-list" id="lbList"></div>
+
+        <button class="primary-btn" id="lbBackBtn">ORQAGA</button>
+      </div>
+
+      <!-- Nastroyka Paneli -->
+      <div class="panel-card modal-card hidden" id="settingsCard">
+        <div class="modal-header">
+          <div class="modal-title">⚙️ NASTROYKA</div>
+          <button class="icon-btn" id="closeSettingsBtn" aria-label="Yopish">✕</button>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-label-row">
+            <span>🎵 Fon musiqasi (Synthwave)</span>
+            <button class="toggle-btn" id="musicToggleBtn">YOQILGAN</button>
+          </div>
+          <input type="range" id="musicVolRange" min="0" max="100" value="45" />
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-label-row">
+            <span>🔊 Ovoz effektlari (SFX)</span>
+            <button class="toggle-btn" id="sfxToggleBtn">YOQILGAN</button>
+          </div>
+          <input type="range" id="sfxVolRange" min="0" max="100" value="75" />
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-label-row">
+            <span>🎮 Boshqaruv sezgirligi</span>
+            <span id="sensLabel">1.2x</span>
+          </div>
+          <input type="range" id="sensRange" min="60" max="200" value="120" />
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-label-row">
+            <span>⚡ Qiyinlik va Mukofot</span>
+          </div>
+          <div class="seg-group" id="diffGroup">
+            <button class="seg-btn" data-diff="easy">Oson</button>
+            <button class="seg-btn active" data-diff="normal">O'rta</button>
+            <button class="seg-btn" data-diff="hard">Qiyin</button>
+          </div>
+          <div class="diff-hint" id="diffHint">1.5x ochko • +12 🪙 / kristal</div>
+        </div>
+
+        <button class="primary-btn" id="saveSettingsBtn">SAQLASH VA QAYTISH</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const container = document.getElementById("threeContainer");
+    const toastLayer = document.getElementById("toastLayer");
+    const scoreValEl = document.getElementById("scoreVal");
+    const bestValEl = document.getElementById("bestVal");
+    const hudCoinsValEl = document.getElementById("hudCoinsVal");
+    const menuCoinsValEl = document.getElementById("menuCoinsVal");
+    const menuBestValEl = document.getElementById("menuBestVal");
+    const shopCoinsValEl = document.getElementById("shopCoinsVal");
+    const scenePillEl = document.getElementById("scenePill");
+    const comboBadgeEl = document.getElementById("comboBadge");
+    const shieldBadgeEl = document.getElementById("shieldBadge");
+    const nitroBadgeEl = document.getElementById("nitroBadge");
+    const slowBadgeEl = document.getElementById("slowBadge");
+    const heartsValEl = document.getElementById("heartsVal");
+    const muteBtn = document.getElementById("muteBtn");
+    const pauseBtn = document.getElementById("pauseBtn");
+    const jumpBtn = document.getElementById("jumpBtn");
+    const nitroBtn = document.getElementById("nitroBtn");
+    const slowBtn = document.getElementById("slowBtn");
+    const nitroCountValEl = document.getElementById("nitroCountVal");
+    const slowCountValEl = document.getElementById("slowCountVal");
+
+    const overlay = document.getElementById("overlay");
+    const menuCard = document.getElementById("menuCard");
+    const shopCard = document.getElementById("shopCard");
+    const lbCard = document.getElementById("lbCard");
+    const settingsCard = document.getElementById("settingsCard");
+    const overlayTitle = document.getElementById("overlayTitle");
+    const overlaySub = document.getElementById("overlaySub");
+    const finalScoreEl = document.getElementById("finalScore");
+    const startBtn = document.getElementById("startBtn");
+    const resumeBtn = document.getElementById("resumeBtn");
+    const openShopBtn = document.getElementById("openShopBtn");
+    const openLbBtn = document.getElementById("openLbBtn");
+    const openSettingsBtn = document.getElementById("openSettingsBtn");
+    const backMenuBtn = document.getElementById("backMenuBtn");
+
+    const closeShopBtn = document.getElementById("closeShopBtn");
+    const shopBackBtn = document.getElementById("shopBackBtn");
+    const tabSkinsBtn = document.getElementById("tabSkinsBtn");
+    const tabPowerBtn = document.getElementById("tabPowerBtn");
+    const shopListEl = document.getElementById("shopList");
+
+    const closeLbBtn = document.getElementById("closeLbBtn");
+    const lbBackBtn = document.getElementById("lbBackBtn");
+    const tabGlobalLbBtn = document.getElementById("tabGlobalLbBtn");
+    const tabLocalLbBtn = document.getElementById("tabLocalLbBtn");
+    const playerNameInput = document.getElementById("playerNameInput");
+    const regionSelect = document.getElementById("regionSelect");
+    const globalFilterWrap = document.getElementById("globalFilterWrap");
+    const lbFilterSelect = document.getElementById("lbFilterSelect");
+    const lbListEl = document.getElementById("lbList");
+
+    const closeSettingsBtn = document.getElementById("closeSettingsBtn");
+    const saveSettingsBtn = document.getElementById("saveSettingsBtn");
+    const musicToggleBtn = document.getElementById("musicToggleBtn");
+    const musicVolRange = document.getElementById("musicVolRange");
+    const sfxToggleBtn = document.getElementById("sfxToggleBtn");
+    const sfxVolRange = document.getElementById("sfxVolRange");
+    const sensRange = document.getElementById("sensRange");
+    const sensLabel = document.getElementById("sensLabel");
+    const diffGroup = document.getElementById("diffGroup");
+    const diffHint = document.getElementById("diffHint");
+
+    const SCENES = [
+      { id: 0, name: "🏙️ Kiber-Shahar", bg: 0x060914, fog: 0x060914, rail: 0x2563eb, grid: 0x1e3a8a, obstacle: 0xff1e4d },
+      { id: 1, name: "⚡ Lazer Tunel", bg: 0x071512, fog: 0x071512, rail: 0x10b981, grid: 0x065f46, obstacle: 0xff5722 },
+      { id: 2, name: "🌌 Kosmik Warp", bg: 0x14061c, fog: 0x14061c, rail: 0x9333ea, grid: 0x581c87, obstacle: 0xff1744 }
+    ];
+
+    const SKINS = [
+      { id: "cyber",   name: "Cyber Jet",       desc: "Standart neon qiruvchi kema",              price: 0,    color: 0x00e5ff, accent: 0x38bdf8 },
+      { id: "viper",   name: "Crimson Viper",   desc: "Qo'sh qanotli tezkor hujum kemasi",        price: 150,  color: 0xf43f5e, accent: 0xfacc15 },
+      { id: "phantom", name: "Emerald Phantom", desc: "Delta-qanotli yashil stels kema",          price: 280,  color: 0x10b981, accent: 0x6ee7b7 },
+      { id: "nova",    name: "Golden Nova",     desc: "Halqali oltin flagman kema",               price: 450,  color: 0xfacc15, accent: 0xe879f9 },
+      { id: "plasma",  name: "Plasma Trident",  desc: "Uch nayzali elektr plazma qiruvchisi",     price: 600,  color: 0x8b5cf6, accent: 0x00e5ff },
+      { id: "titan",   name: "Solar Titan",     desc: "Og'ir zirhli qo'sh kapsulali kema",        price: 800,  color: 0xf97316, accent: 0xfde047 },
+      { id: "frost",   name: "Arctic Frost",    desc: "Muz kristalli ikki korpusli interceptor",  price: 1000, color: 0x7dd3fc, accent: 0xffffff },
+      { id: "omega",   name: "Omega Void",      desc: "Uch halqali afsonaviy qora-binafsha kema", price: 1500, color: 0xd946ef, accent: 0xf43f5e }
+    ];
+
+    const DIFF_CONFIG = {
+      easy:   { label: "Oson",  baseSpeed: 15, maxSpeed: 30, spawnStart: 0.84, scoreMult: 1.0, coinPerCrystal: 8,  endBonusDiv: 60 },
+      normal: { label: "O'rta", baseSpeed: 18, maxSpeed: 36, spawnStart: 0.70, scoreMult: 1.5, coinPerCrystal: 12, endBonusDiv: 45 },
+      hard:   { label: "Qiyin", baseSpeed: 22, maxSpeed: 42, spawnStart: 0.56, scoreMult: 2.2, coinPerCrystal: 20, endBonusDiv: 30 }
+    };
+
+    const REGION_LABELS = {
+      UZ: "🇺🇿 UZ",
+      KZ: "🇰🇿 KZ",
+      TR: "🇹🇷 TR",
+      US: "🇺🇸 US",
+      EU: "🇪🇺 EU"
+    };
+
+    const GLOBAL_SEED_PLAYERS = [
+      { name: "Sardor_Cyber", region: "UZ", score: 2450 },
+      { name: "AzizbekPro",   region: "UZ", score: 1820 },
+      { name: "TashkentJet",  region: "UZ", score: 1290 },
+      { name: "AlmatyNeon",   region: "KZ", score: 2180 },
+      { name: "AstanaFly",    region: "KZ", score: 1410 },
+      { name: "BosphorusX",   region: "TR", score: 2640 },
+      { name: "AnkaraPulse",  region: "TR", score: 1590 },
+      { name: "NeonViperUS",  region: "US", score: 3120 },
+      { name: "SkyRider99",   region: "US", score: 1960 },
+      { name: "BerlinLaser",  region: "EU", score: 2890 },
+      { name: "ParisNova",    region: "EU", score: 1740 }
+    ];
+
+    let settings = {
+      musicOn: true,
+      musicVol: 0.45,
+      sfxOn: true,
+      sfxVol: 0.75,
+      sensitivity: 1.2,
+      difficulty: "normal"
+    };
+
+    let progress = {
+      playerName: "Pilot_UZ",
+      region: "UZ",
+      bestScore: 0,
+      coins: 150,
+      ownedSkins: ["cyber"],
+      equippedSkin: "cyber",
+      nitroStock: 2,
+      slowStock: 1,
+      startShield: false,
+      magnetLevel: 0,
+      extraHearts: 0,
+      doubleCoins: false,
+      nitroUpgrade: false,
+      localRuns: []
+    };
+
+    try {
+      const savedSet = JSON.parse(localStorage.getItem("neon_dodge_settings") || "null");
+      if (savedSet && typeof savedSet === "object") settings = { ...settings, ...savedSet };
+      const savedProg = JSON.parse(localStorage.getItem("neon_dodge_progress") || "null");
+      if (savedProg && typeof savedProg === "object") progress = { ...progress, ...savedProg };
+    } catch (e) {}
+
+    let scene, camera, renderer;
+    let playerGroup, shieldMesh, nitroAuraMesh, engineGlow;
+    let gridHelper, leftRail, rightRail, starField;
+
+    let rafId = null;
+    let lastTime = 0;
+
+    let state = "menu"; // menu | playing | paused | gameover
+    let shopTab = "skins";
+    let lbTab = "global";
+
+    let score = 0;
+    let runCoins = 0;
+    let lives = 3;
+    let maxLives = 3;
+    let hasShield = false;
+    let nitroTimer = 0;
+    let slowTimer = 0;
+    let magnetTimer = 0;
+    let combo = 1;
+    let comboTimer = 0;
+    let invulnTimer = 0;
+    let shakeTimer = 0;
+    let rollAnimTimer = 0;
+    let trailTimer = 0;
+    let landingBounce = 0;
+
+    let playerX = 0;
+    let targetX = 0;
+    let velocityX = 0;
+    let playerY = 0;
+    let velocityY = 0;
+    let isGrounded = true;
+
+    const LANE_LIMIT = 4.1;
+    const KEY_SPEED = 17.5;
+    const JUMP_FORCE = 14.0;
+    const GRAVITY = -36;
+
+    let gameSpeed = 18;
+    let spawnTimer = 0;
+    let spawnInterval = 0.70;
+    let decorTimer = 0;
+    let currentSceneIdx = 0;
+
+    const obstacles = [];
+    const collectibles = [];
+    const particles = [];
+    const decorObjects = [];
+
+    const keys = { left: false, right: false };
+    let isDragging = false;
+    let lastPointerX = 0;
+    let touchStartY = null;
+    let holdDir = 0;
+
+    let audioCtx = null;
+    let sfxGain = null;
+    let musicGain = null;
+    let musicTimerId = null;
+    let musicStep = 0;
+
+    function saveSettings() {
+      try { localStorage.setItem("neon_dodge_settings", JSON.stringify(settings)); } catch (e) {}
+    }
+
+    function saveProgress() {
+      try { localStorage.setItem("neon_dodge_progress", JSON.stringify(progress)); } catch (e) {}
+    }
+
+    function showToast(text, color = "#fde047") {
+      const el = document.createElement("div");
+      el.className = "float-toast";
+      el.style.color = color;
+      el.textContent = text;
+      toastLayer.appendChild(el);
+      setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 920);
+    }
+
+    function syncWalletUI() {
+      bestValEl.textContent = progress.bestScore;
+      menuBestValEl.textContent = progress.bestScore;
+      hudCoinsValEl.textContent = progress.coins;
+      menuCoinsValEl.textContent = progress.coins;
+      shopCoinsValEl.textContent = progress.coins;
+      nitroCountValEl.textContent = progress.nitroStock;
+      slowCountValEl.textContent = progress.slowStock;
+      nitroBtn.disabled = progress.nitroStock <= 0 || nitroTimer > 0;
+      slowBtn.disabled = progress.slowStock <= 0 || slowTimer > 0;
+    }
+
+    function syncAudioGains() {
+      if (sfxGain && audioCtx) {
+        sfxGain.gain.setTargetAtTime(settings.sfxOn ? settings.sfxVol : 0, audioCtx.currentTime, 0.02);
+      }
+      if (musicGain && audioCtx) {
+        musicGain.gain.setTargetAtTime(settings.musicOn ? settings.musicVol * 0.35 : 0, audioCtx.currentTime, 0.05);
+      }
+      muteBtn.textContent = (settings.musicOn || settings.sfxOn) ? "🔊" : "🔇";
+    }
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return;
+        audioCtx = new AudioContext();
+        sfxGain = audioCtx.createGain();
+        musicGain = audioCtx.createGain();
+        sfxGain.connect(audioCtx.destination);
+        musicGain.connect(audioCtx.destination);
+        syncAudioGains();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      startMusicLoop();
+    }
+
+    function startMusicLoop() {
+      if (musicTimerId !== null) return;
+      const bassNotes = [55, 55, 65.41, 55, 73.42, 73.42, 82.41, 65.41];
+      const arpNotes = [220, 261.63, 329.63, 392, 440, 329.63, 261.63, 293.66];
+
+      musicTimerId = setInterval(() => {
+        if (!audioCtx || !settings.musicOn || audioCtx.state !== "running") return;
+        if (state !== "playing" && state !== "menu") return;
+
+        const now = audioCtx.currentTime;
+        const step = musicStep % 8;
+
+        const bassOsc = audioCtx.createOscillator();
+        const bassFilter = audioCtx.createBiquadFilter();
+        const bassEnv = audioCtx.createGain();
+        bassOsc.type = "sawtooth";
+        let freqMult = 1.0;
+        if (nitroTimer > 0) freqMult = 1.25;
+        else if (slowTimer > 0) freqMult = 0.8;
+        bassOsc.frequency.setValueAtTime(bassNotes[step] * freqMult, now);
+        bassFilter.type = "lowpass";
+        bassFilter.frequency.setValueAtTime(state === "playing" ? 460 : 240, now);
+        bassEnv.gain.setValueAtTime(0.28, now);
+        bassEnv.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+        bassOsc.connect(bassFilter);
+        bassFilter.connect(bassEnv);
+        bassEnv.connect(musicGain);
+        bassOsc.start(now);
+        bassOsc.stop(now + 0.18);
+
+        if (step % 2 === 0 && state === "playing") {
+          const kickOsc = audioCtx.createOscillator();
+          const kickEnv = audioCtx.createGain();
+          kickOsc.type = "sine";
+          kickOsc.frequency.setValueAtTime(140, now);
+          kickOsc.frequency.exponentialRampToValueAtTime(42, now + 0.11);
+          kickEnv.gain.setValueAtTime(0.45, now);
+          kickEnv.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          kickOsc.connect(kickEnv);
+          kickEnv.connect(musicGain);
+          kickOsc.start(now);
+          kickOsc.stop(now + 0.13);
+        }
+
+        if (state === "playing" || step % 2 === 0) {
+          const leadOsc = audioCtx.createOscillator();
+          const leadEnv = audioCtx.createGain();
+          leadOsc.type = "triangle";
+          leadOsc.frequency.setValueAtTime(arpNotes[(musicStep * 3) % arpNotes.length], now);
+          leadEnv.gain.setValueAtTime(0.11, now);
+          leadEnv.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          leadOsc.connect(leadEnv);
+          leadEnv.connect(musicGain);
+          leadOsc.start(now);
+          leadOsc.stop(now + 0.16);
+        }
+
+        musicStep++;
+      }, 185);
+    }
+
+    function playTone(freq, duration, type = "sine", vol = 0.22) {
+      if (!settings.sfxOn || !audioCtx || !sfxGain) return;
+      try {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(sfxGain);
+        osc.start(now);
+        osc.stop(now + duration);
+      } catch (e) {}
+    }
+
+    function initThree() {
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(SCENES[0].bg);
+      scene.fog = new THREE.FogExp2(SCENES[0].fog, 0.017);
+
+      const w = container.clientWidth || window.innerWidth;
+      const h = container.clientHeight || window.innerHeight;
+      camera = new THREE.PerspectiveCamera(62, w / h, 0.1, 145);
+      camera.position.set(0, 4.4, -7.2);
+      camera.lookAt(0, 0.8, 12);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(w, h);
+      container.innerHTML = "";
+      container.appendChild(renderer.domElement);
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.15);
+      dirLight.position.set(6, 14, -4);
+      scene.add(dirLight);
+
+      const track = new THREE.Mesh(
+        new THREE.PlaneGeometry(10.8, 130),
+        new THREE.MeshStandardMaterial({ color: 0x0b1022, roughness: 0.7, metalness: 0.3 })
+      );
+      track.rotation.x = -Math.PI / 2;
+      track.position.set(0, -0.02, 48);
+      scene.add(track);
+
+      gridHelper = new THREE.GridHelper(130, 52, SCENES[0].grid, SCENES[0].grid);
+      gridHelper.position.set(0, 0, 48);
+      gridHelper.scale.x = 10.8 / 130;
+      scene.add(gridHelper);
+
+      const railGeo = new THREE.BoxGeometry(0.24, 0.36, 130);
+      const railMat = new THREE.MeshBasicMaterial({ color: SCENES[0].rail });
+      leftRail = new THREE.Mesh(railGeo, railMat);
+      leftRail.position.set(5.4, 0.17, 48);
+      rightRail = new THREE.Mesh(railGeo, railMat.clone());
+      rightRail.position.set(-5.4, 0.17, 48);
+      scene.add(leftRail, rightRail);
+
+      const starGeo = new THREE.BufferGeometry();
+      const starCount = 280;
+      const starPos = new Float32Array(starCount * 3);
+      for (let i = 0; i < starCount; i++) {
+        starPos[i * 3] = (Math.random() - 0.5) * 75;
+        starPos[i * 3 + 1] = Math.random() * 28 + 2;
+        starPos[i * 3 + 2] = Math.random() * 115 - 10;
+      }
+      starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
+      starField = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0x94a3b8, size: 0.28 }));
+      scene.add(starField);
+
+      buildPlayerShip();
+    }
+
+    function buildPlayerShip() {
+      if (playerGroup) scene.remove(playerGroup);
+      playerGroup = new THREE.Group();
+
+      const skin = SKINS.find((s) => s.id === progress.equippedSkin) || SKINS[0];
+      const shipMat = new THREE.MeshStandardMaterial({
+        color: skin.color,
+        emissive: skin.color,
+        emissiveIntensity: 0.45,
+        roughness: 0.25,
+        metalness: 0.75
+      });
+      const accentMat = new THREE.MeshBasicMaterial({ color: skin.accent });
+
+      const bodyGeo = new THREE.ConeGeometry(0.46, 1.85, 6);
+      bodyGeo.rotateX(Math.PI / 2);
+      const body = new THREE.Mesh(bodyGeo, shipMat);
+      body.position.y = 0.48;
+      playerGroup.add(body);
+
+      if (skin.id === "viper") {
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.1, 0.55), shipMat);
+        wing.position.set(0, 0.42, -0.3);
+        const finGeo = new THREE.BoxGeometry(0.14, 0.42, 0.7);
+        const finL = new THREE.Mesh(finGeo, accentMat);
+        finL.position.set(0.95, 0.56, -0.35);
+        const finR = finL.clone();
+        finR.position.x = -0.95;
+        playerGroup.add(wing, finL, finR);
+      } else if (skin.id === "phantom") {
+        const deltaGeo = new THREE.ConeGeometry(1.15, 1.5, 3);
+        deltaGeo.rotateX(Math.PI / 2);
+        deltaGeo.scale(1.1, 0.16, 1);
+        const delta = new THREE.Mesh(deltaGeo, shipMat);
+        delta.position.set(0, 0.4, -0.2);
+        playerGroup.add(delta);
+      } else if (skin.id === "nova") {
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.12, 0.75), shipMat);
+        wing.position.set(0, 0.42, -0.32);
+        const halo = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.06, 8, 24), accentMat);
+        halo.position.set(0, 0.52, -0.6);
+        playerGroup.add(wing, halo);
+      } else if (skin.id === "plasma") {
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.1, 0.45), shipMat);
+        wing.position.set(0, 0.42, -0.2);
+        const prongGeo = new THREE.ConeGeometry(0.15, 1.35, 4);
+        prongGeo.rotateX(Math.PI / 2);
+        const pL = new THREE.Mesh(prongGeo, accentMat);
+        pL.position.set(0.88, 0.46, 0.2);
+        const pR = pL.clone();
+        pR.position.x = -0.88;
+        playerGroup.add(wing, pL, pR);
+      } else if (skin.id === "titan") {
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.18, 0.8), shipMat);
+        wing.position.set(0, 0.42, -0.25);
+        const podGeo = new THREE.CylinderGeometry(0.22, 0.22, 1.2, 8);
+        podGeo.rotateX(Math.PI / 2);
+        const podL = new THREE.Mesh(podGeo, accentMat);
+        podL.position.set(0.8, 0.45, -0.2);
+        const podR = podL.clone();
+        podR.position.x = -0.8;
+        playerGroup.add(wing, podL, podR);
+      } else if (skin.id === "frost") {
+        const bladeGeo = new THREE.OctahedronGeometry(0.32, 0);
+        bladeGeo.scale(0.6, 0.25, 2.5);
+        const bL = new THREE.Mesh(bladeGeo, shipMat);
+        bL.position.set(0.65, 0.44, -0.15);
+        const bR = bL.clone();
+        bR.position.x = -0.65;
+        const shard = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.1, 4), accentMat);
+        shard.rotation.x = Math.PI / 2;
+        shard.position.set(0, 0.65, 0.1);
+        playerGroup.add(bL, bR, shard);
+      } else if (skin.id === "omega") {
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.12, 0.65), shipMat);
+        wing.position.set(0, 0.42, -0.3);
+        const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.05, 8, 24), accentMat);
+        ring1.position.set(0, 0.5, -0.45);
+        const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.05, 8, 20), accentMat);
+        ring2.position.set(0, 0.5, -0.85);
+        playerGroup.add(wing, ring1, ring2);
+      } else {
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.12, 0.68), shipMat);
+        wing.position.set(0, 0.42, -0.35);
+        playerGroup.add(wing);
+      }
+
+      const canopyGeo = new THREE.OctahedronGeometry(0.24, 0);
+      const canopy = new THREE.Mesh(canopyGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      canopy.scale.set(0.85, 0.6, 1.4);
+      canopy.position.set(0, 0.68, 0.08);
+      playerGroup.add(canopy);
+
+      engineGlow = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), accentMat);
+      engineGlow.position.set(0, 0.46, -0.95);
+      playerGroup.add(engineGlow);
+
+      shieldMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(1.22, 16, 16),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.28, wireframe: true })
+      );
+      shieldMesh.position.y = 0.5;
+      shieldMesh.visible = false;
+      playerGroup.add(shieldMesh);
+
+      const nitroGeo = new THREE.ConeGeometry(1.15, 2.5, 12, 1, true);
+      nitroGeo.rotateX(-Math.PI / 2);
+      nitroAuraMesh = new THREE.Mesh(
+        nitroGeo,
+        new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.42, wireframe: true })
+      );
+      nitroAuraMesh.position.set(0, 0.48, 0.15);
+      nitroAuraMesh.visible = false;
+      playerGroup.add(nitroAuraMesh);
+
+      scene.add(playerGroup);
+    }
+
+    function applySceneBiome(idx) {
+      const i = idx % SCENES.length;
+      if (i === currentSceneIdx) return;
+      currentSceneIdx = i;
+      const sc = SCENES[i];
+      scene.background.setHex(sc.bg);
+      scene.fog.color.setHex(sc.fog);
+      leftRail.material.color.setHex(sc.rail);
+      rightRail.material.color.setHex(sc.rail);
+      scenePillEl.textContent = sc.name;
+      if (state === "playing" && score > 10) {
+        showToast(sc.name, "#7dd3fc");
+      }
+    }
+
+    function spawnSideDecor() {
+      const sc = SCENES[currentSceneIdx];
+      if (currentSceneIdx === 0) {
+        [-1, 1].forEach((side) => {
+          const h = 4 + Math.random() * 10;
+          const bGeo = new THREE.BoxGeometry(1.8 + Math.random() * 1.4, h, 2.2);
+          const bMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: sc.rail, emissiveIntensity: 0.25 });
+          const mesh = new THREE.Mesh(bGeo, bMat);
+          mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(bGeo), new THREE.LineBasicMaterial({ color: sc.rail })));
+          mesh.position.set(side * (8.5 + Math.random() * 4), h * 0.5 - 0.5, 72);
+          scene.add(mesh);
+          decorObjects.push({ mesh, spin: false });
+        });
+      } else if (currentSceneIdx === 1) {
+        const arch = new THREE.Mesh(
+          new THREE.TorusGeometry(6.8, 0.12, 6, 20, Math.PI),
+          new THREE.MeshBasicMaterial({ color: sc.rail })
+        );
+        arch.position.set(0, 0.2, 72);
+        scene.add(arch);
+        decorObjects.push({ mesh: arch, spin: false });
+      } else {
+        [-1, 1].forEach((side) => {
+          const mesh = new THREE.Mesh(
+            new THREE.DodecahedronGeometry(0.9 + Math.random() * 1.1, 0),
+            new THREE.MeshBasicMaterial({ color: sc.rail, wireframe: true })
+          );
+          mesh.position.set(side * (8 + Math.random() * 6), 2 + Math.random() * 5, 72);
+          scene.add(mesh);
+          decorObjects.push({ mesh, spin: true });
+        });
+      }
+    }
+
+    function updateHeartsUI() {
+      let str = "";
+      for (let i = 0; i < maxLives; i++) str += i < lives ? "♥ " : "♡ ";
+      heartsValEl.textContent = str.trim();
+    }
+
+    function updateComboUI() {
+      if (combo > 1) {
+        comboBadgeEl.textContent = `COMBO x${combo}`;
+        comboBadgeEl.classList.remove("hidden");
+      } else {
+        comboBadgeEl.classList.add("hidden");
+      }
+    }
+
+    function updatePowerUI() {
+      shieldMesh.visible = hasShield;
+      shieldBadgeEl.classList.toggle("hidden", !hasShield);
+
+      nitroAuraMesh.visible = nitroTimer > 0;
+      if (nitroTimer > 0) {
+        nitroBadgeEl.textContent = `🔥 NITRO ${nitroTimer.toFixed(1)}s`;
+        nitroBadgeEl.classList.remove("hidden");
+      } else {
+        nitroBadgeEl.classList.add("hidden");
+      }
+
+      if (slowTimer > 0) {
+        slowBadgeEl.textContent = `⏱️ SLOW ${slowTimer.toFixed(1)}s`;
+        slowBadgeEl.classList.remove("hidden");
+      } else {
+        slowBadgeEl.classList.add("hidden");
+      }
+
+      nitroCountValEl.textContent = progress.nitroStock;
+      slowCountValEl.textContent = progress.slowStock;
+      nitroBtn.disabled = progress.nitroStock <= 0 || nitroTimer > 0;
+      slowBtn.disabled = progress.slowStock <= 0 || slowTimer > 0;
+    }
+
+    function activateNitro(fromPickup = false) {
+      if (state !== "playing") return;
+      if (!fromPickup) {
+        if (progress.nitroStock <= 0 || nitroTimer > 0) return;
+        progress.nitroStock--;
+        saveProgress();
+      }
+      nitroTimer = progress.nitroUpgrade ? 7.5 : 5.0;
+      rollAnimTimer = 0.45;
+      updatePowerUI();
+      showToast("🔥 NITRO POWER!", "#fb923c");
+      playTone(520, 0.25, "sawtooth", 0.22);
+      setTimeout(() => playTone(780, 0.25, "triangle", 0.2), 90);
+    }
+
+    function activateSlowMo() {
+      if (state !== "playing" || progress.slowStock <= 0 || slowTimer > 0) return;
+      progress.slowStock--;
+      saveProgress();
+      slowTimer = 5.0;
+      updatePowerUI();
+      showToast("⏱️ VAQT SEKINLASHDI!", "#e9d5ff");
+      playTone(320, 0.25, "sine", 0.22);
+    }
+
+    function triggerJump() {
+      if (state !== "playing") return;
+      if (isGrounded) {
+        velocityY = JUMP_FORCE;
+        isGrounded = false;
+        playTone(480, 0.14, "triangle", 0.24);
+      } else if (rollAnimTimer <= 0 && velocityY > -4) {
+        rollAnimTimer = 0.38;
+        playTone(640, 0.1, "sine", 0.16);
+      }
+    }
+
+    function clearWorldObjects() {
+      while (obstacles.length > 0) scene.remove(obstacles.pop().mesh);
+      while (collectibles.length > 0) scene.remove(collectibles.pop().mesh);
+      while (particles.length > 0) scene.remove(particles.pop().mesh);
+      while (decorObjects.length > 0) scene.remove(decorObjects.pop().mesh);
+    }
+
+    function showMainMenu() {
+      state = "menu";
+      clearWorldObjects();
+      playerX = 0;
+      targetX = 0;
+      playerY = 0;
+      nitroTimer = 0;
+      slowTimer = 0;
+      magnetTimer = 0;
+      rollAnimTimer = 0;
+      camera.fov = 62;
+      camera.updateProjectionMatrix();
+      buildPlayerShip();
+
+      jumpBtn.style.display = "none";
+      nitroBtn.style.display = "none";
+      slowBtn.style.display = "none";
+      pauseBtn.classList.add("hidden");
+
+      overlayTitle.textContent = "NEON DODGE 3D";
+      overlaySub.textContent = "Chap/o'ngga suring (yoki A/D) — kema tez va aniq buriladi. 8 ta kema skini, Nitro, Slow-Mo va 3 ta 3D sahnada rekord o'rnating!";
+      finalScoreEl.classList.add("hidden");
+      startBtn.textContent = "BOSHLASH";
+      startBtn.classList.remove("hidden");
+      resumeBtn.classList.add("hidden");
+      backMenuBtn.classList.add("hidden");
+
+      syncWalletUI();
+      menuCard.classList.remove("hidden");
+      shopCard.classList.add("hidden");
+      lbCard.classList.add("hidden");
+      settingsCard.classList.add("hidden");
+      overlay.classList.remove("hidden");
+    }
+
+    function startGame() {
+      initAudio();
+      clearWorldObjects();
+      buildPlayerShip();
+
+      const diff = DIFF_CONFIG[settings.difficulty] || DIFF_CONFIG.normal;
+      state = "playing";
+      score = 0;
+      runCoins = 0;
+      maxLives = 3 + (progress.extraHearts || 0);
+      lives = maxLives;
+      hasShield = progress.startShield;
+      nitroTimer = 0;
+      slowTimer = 0;
+      magnetTimer = progress.magnetLevel > 0 ? (progress.magnetLevel === 1 ? 8 : progress.magnetLevel === 2 ? 15 : 25) : 0;
+      combo = 1;
+      comboTimer = 0;
+      invulnTimer = 0;
+      shakeTimer = 0;
+      rollAnimTimer = 0;
+      landingBounce = 0;
+
+      playerX = 0;
+      targetX = 0;
+      velocityX = 0;
+      playerY = 0;
+      velocityY = 0;
+      isGrounded = true;
+      playerGroup.position.set(0, 0, 0);
+      playerGroup.rotation.set(0, 0, 0);
+      playerGroup.scale.set(1, 1, 1);
+      playerGroup.visible = true;
+
+      gameSpeed = diff.baseSpeed;
+      spawnTimer = 0;
+      spawnInterval = diff.spawnStart;
+      decorTimer = 0;
+      currentSceneIdx = -1;
+      applySceneBiome(0);
+
+      updateHeartsUI();
+      updateComboUI();
+      updatePowerUI();
+      syncWalletUI();
+      scoreValEl.textContent = "0";
+
+      overlay.classList.add("hidden");
+      menuCard.classList.remove("hidden");
+      shopCard.classList.add("hidden");
+      lbCard.classList.add("hidden");
+      settingsCard.classList.add("hidden");
+      jumpBtn.style.display = "block";
+      nitroBtn.style.display = "block";
+      slowBtn.style.display = "block";
+      pauseBtn.classList.remove("hidden");
+      playTone(620, 0.14, "sine", 0.22);
+    }
+
+    function pauseGame() {
+      if (state !== "playing") return;
+      state = "paused";
+      jumpBtn.style.display = "none";
+      nitroBtn.style.display = "none";
+      slowBtn.style.display = "none";
+      pauseBtn.classList.add("hidden");
+
+      overlayTitle.textContent = "PAUZA";
+      overlaySub.textContent = "O'yin to'xtatildi. Davom etish, do'kon, reyting yoki nastroykaga kirishingiz mumkin.";
+      finalScoreEl.classList.add("hidden");
+      startBtn.classList.add("hidden");
+      resumeBtn.classList.remove("hidden");
+      backMenuBtn.classList.remove("hidden");
+
+      syncWalletUI();
+      menuCard.classList.remove("hidden");
+      shopCard.classList.add("hidden");
+      lbCard.classList.add("hidden");
+      settingsCard.classList.add("hidden");
+      overlay.classList.remove("hidden");
+    }
+
+    function resumeGame() {
+      if (state !== "paused") return;
+      initAudio();
+      state = "playing";
+      lastTime = performance.now();
+      overlay.classList.add("hidden");
+      jumpBtn.style.display = "block";
+      nitroBtn.style.display = "block";
+      slowBtn.style.display = "block";
+      pauseBtn.classList.remove("hidden");
+    }
+
+    function endGame() {
+      state = "gameover";
+      jumpBtn.style.display = "none";
+      nitroBtn.style.display = "none";
+      slowBtn.style.display = "none";
+      pauseBtn.classList.add("hidden");
+      playerGroup.visible = true;
+      nitroTimer = 0;
+      slowTimer = 0;
+
+      const diff = DIFF_CONFIG[settings.difficulty] || DIFF_CONFIG.normal;
+      const final = Math.floor(score);
+      let bonusCoins = Math.floor(final / diff.endBonusDiv);
+      if (progress.doubleCoins) bonusCoins *= 2;
+      if (bonusCoins > 0) {
+        progress.coins += bonusCoins;
+        runCoins += bonusCoins;
+      }
+      if (final > progress.bestScore) {
+        progress.bestScore = final;
+      }
+
+      progress.localRuns = progress.localRuns || [];
+      progress.localRuns.push({
+        name: progress.playerName,
+        region: progress.region,
+        score: final,
+        diff: diff.label
+      });
+      progress.localRuns.sort((a, b) => b.score - a.score);
+      progress.localRuns = progress.localRuns.slice(0, 5);
+
+      saveProgress();
+      syncWalletUI();
+
+      overlayTitle.textContent = "O'YIN TUGADI!";
+      overlaySub.textContent = `${diff.label} rejimda (${diff.scoreMult}x) yakunlandi. Reyting va do'konni tekshiring!`;
+      finalScoreEl.innerHTML = `Natija: <b>${final}</b> ochko<br/>Topilgan tanga: <b>+${runCoins} 🪙</b>`;
+      finalScoreEl.classList.remove("hidden");
+      startBtn.textContent = "QAYTA O'YNASH";
+      startBtn.classList.remove("hidden");
+      resumeBtn.classList.add("hidden");
+      backMenuBtn.classList.remove("hidden");
+
+      menuCard.classList.remove("hidden");
+      shopCard.classList.add("hidden");
+      lbCard.classList.add("hidden");
+      settingsCard.classList.add("hidden");
+      overlay.classList.remove("hidden");
+      playTone(140, 0.4, "sawtooth", 0.25);
+    }
+
+    function spawnBurst(x, y, z, colorHex, count = 14) {
+      const geo = new THREE.BoxGeometry(0.2, 0.2, 0.2);
+      for (let i = 0; i < count; i++) {
+        const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: colorHex }));
+        mesh.position.set(x, y, z);
+        scene.add(mesh);
+        particles.push({
+          mesh,
+          vx: (Math.random() - 0.5) * 10,
+          vy: Math.random() * 8 + 2,
+          vz: (Math.random() - 0.5) * 8,
+          life: 0.55
+        });
+      }
+    }
+
+    function spawnEngineTrail(x, y) {
+      const colorHex = nitroTimer > 0 ? 0xf97316 : (SKINS.find((s) => s.id === progress.equippedSkin) || SKINS[0]).accent;
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.14, 0.14, 0.22),
+        new THREE.MeshBasicMaterial({ color: colorHex })
+      );
+      mesh.position.set(x + (Math.random() - 0.5) * 0.2, y + 0.42, -1.05);
+      scene.add(mesh);
+      particles.push({
+        mesh,
+        vx: (Math.random() - 0.5) * 0.8,
+        vy: (Math.random() - 0.5) * 0.4,
+        vz: -10,
+        life: 0.24
+      });
+    }
+
+    function addWireframeOutline(mesh, edgeColor = 0xffffff) {
+      mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry), new THREE.LineBasicMaterial({ color: edgeColor })));
+    }
+
+    function spawnWave() {
+      const sc = SCENES[currentSceneIdx];
+      const obsMat = new THREE.MeshStandardMaterial({
+        color: sc.obstacle,
+        emissive: sc.obstacle,
+        emissiveIntensity: 0.65,
+        roughness: 0.25
+      });
+
+      const kindRoll = Math.random();
+      const group = new THREE.Group();
+      let halfW, heightH, spinType = 0;
+      const x = (Math.random() * 2 - 1) * (LANE_LIMIT - 0.5);
+
+      if (kindRoll < 0.28) {
+        const pillarGeo = new THREE.BoxGeometry(0.35, 1.9, 0.35);
+        const pL = new THREE.Mesh(pillarGeo, obsMat);
+        pL.position.set(-1.35, 0.95, 0);
+        const pR = pL.clone();
+        pR.position.x = 1.35;
+        const barGeo = new THREE.CylinderGeometry(0.14, 0.14, 2.7, 8);
+        barGeo.rotateZ(Math.PI / 2);
+        const bar = new THREE.Mesh(barGeo, new THREE.MeshBasicMaterial({ color: 0xff80ab }));
+        bar.position.set(0, 0.45, 0);
+        addWireframeOutline(pL, 0xffcdd2);
+        addWireframeOutline(pR, 0xffcdd2);
+        group.add(pL, pR, bar);
+        group.position.set(Math.max(-2.6, Math.min(2.6, x)), 0, 68);
+        halfW = 1.45;
+        heightH = 0.72;
+      } else if (kindRoll < 0.56) {
+        const saw = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.22, 6, 8), obsMat);
+        addWireframeOutline(saw, 0xffebee);
+        group.add(saw);
+        group.position.set(x, 0.95, 68);
+        halfW = 0.78;
+        heightH = 1.65;
+        spinType = 1;
+      } else if (kindRoll < 0.8) {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.82, 1.95, 4), obsMat);
+        cone.position.y = 0.98;
+        addWireframeOutline(cone, 0xffcdd2);
+        const ringGeo = new THREE.RingGeometry(0.75, 0.95, 16);
+        ringGeo.rotateX(-Math.PI / 2);
+        const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xff5252, side: THREE.DoubleSide }));
+        ring.position.y = 0.04;
+        group.add(cone, ring);
+        group.position.set(x, 0, 68);
+        halfW = 0.68;
+        heightH = 1.6;
+      } else {
+        const box = new THREE.Mesh(new THREE.BoxGeometry(1.15, 2.6, 1.15), obsMat);
+        box.position.y = 1.3;
+        addWireframeOutline(box, 0xffcdd2);
+        group.add(box);
+        group.position.set(x, 0, 68);
+        halfW = 0.65;
+        heightH = 2.4;
+      }
+
+      scene.add(group);
+      obstacles.push({ mesh: group, halfW, heightH, spinType });
+
+      if (Math.random() < 0.62) {
+        const cx = Math.max(-LANE_LIMIT, Math.min(LANE_LIMIT, x + (Math.random() > 0.5 ? 2.5 : -2.5)));
+        const roll = Math.random();
+        let kind = "coin";
+        if (!hasShield && roll < 0.11) kind = "shield";
+        else if (nitroTimer <= 0 && roll >= 0.11 && roll < 0.2) kind = "nitro";
+
+        const cGroup = new THREE.Group();
+        if (kind === "shield") {
+          cGroup.add(new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.13, 10, 22), new THREE.MeshBasicMaterial({ color: 0x38bdf8 })));
+        } else if (kind === "nitro") {
+          const nMesh = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.9, 6), new THREE.MeshBasicMaterial({ color: 0xf97316 }));
+          const nRing = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.06, 8, 18), new THREE.MeshBasicMaterial({ color: 0xfdba74 }));
+          cGroup.add(nMesh, nRing);
+        } else {
+          const gem = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.38, 0),
+            new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.75 })
+          );
+          const halo = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.05, 8, 20), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+          halo.rotation.x = Math.PI / 2;
+          cGroup.add(gem, halo);
+        }
+        cGroup.position.set(cx, 0.75, 68);
+        scene.add(cGroup);
+        collectibles.push({ mesh: cGroup, kind, bobPhase: Math.random() * 6 });
+      }
+    }
+
+    function update(dt) {
+      if (state === "paused") return;
+
+      const nitroMult = nitroTimer > 0 ? 1.85 : 1.0;
+      const slowMult = slowTimer > 0 ? 0.55 : 1.0;
+      const activeSpeed = (state === "playing" ? gameSpeed : 8) * nitroMult * slowMult;
+
+      const targetFov = nitroTimer > 0 ? 76 : (slowTimer > 0 ? 57 : 62);
+      if (Math.abs(camera.fov - targetFov) > 0.1) {
+        camera.fov += (targetFov - camera.fov) * Math.min(1, 8 * dt);
+        camera.updateProjectionMatrix();
+      }
+
+      if (gridHelper) {
+        gridHelper.position.z -= activeSpeed * dt;
+        if (gridHelper.position.z <= 45.5) gridHelper.position.z += 2.5;
+      }
+
+      const starPositions = starField.geometry.attributes.position.array;
+      for (let i = 0; i < starPositions.length; i += 3) {
+        starPositions[i + 2] -= activeSpeed * 0.65 * dt;
+        if (starPositions[i + 2] < -10) starPositions[i + 2] = 105;
+      }
+      starField.geometry.attributes.position.needsUpdate = true;
+
+      decorTimer += dt;
+      if (decorTimer >= (currentSceneIdx === 1 ? 0.55 : 0.75)) {
+        decorTimer = 0;
+        spawnSideDecor();
+      }
+      for (let i = decorObjects.length - 1; i >= 0; i--) {
+        const d = decorObjects[i];
+        d.mesh.position.z -= activeSpeed * dt;
+        if (d.spin) {
+          d.mesh.rotation.x += 1.2 * dt;
+          d.mesh.rotation.y += 1.6 * dt;
+        }
+        if (d.mesh.position.z < -10) {
+          scene.remove(d.mesh);
+          decorObjects.splice(i, 1);
+        }
+      }
+
+      if (state !== "playing") {
+        playerGroup.rotation.z = Math.sin(performance.now() * 0.002) * 0.08;
+        playerGroup.position.y = Math.sin(performance.now() * 0.003) * 0.1 + 0.1;
+        return;
+      }
+
+      let keyDir = 0;
+      if (keys.left) keyDir -= 1;
+      if (keys.right) keyDir += 1;
+      if (holdDir !== 0 && !isDragging) keyDir = holdDir;
+
+      if (keyDir !== 0) {
+        targetX = Math.max(-LANE_LIMIT, Math.min(LANE_LIMIT, targetX + keyDir * KEY_SPEED * settings.sensitivity * dt));
+      }
+
+      const prevX = playerX;
+      const smoothFactor = 1 - Math.exp(-28 * dt);
+      playerX += (targetX - playerX) * smoothFactor;
+      velocityX = (playerX - prevX) / Math.max(dt, 0.001);
+
+      if (!isGrounded) {
+        velocityY += GRAVITY * dt;
+        playerY += velocityY * dt;
+        if (playerY <= 0) {
+          playerY = 0;
+          velocityY = 0;
+          isGrounded = true;
+          landingBounce = 1.0;
+        }
+      }
+
+      const worldX = -playerX;
+      playerGroup.position.set(worldX, playerY, 0);
+
+      // Landing squash & stretch recovery
+      if (landingBounce > 0) {
+        landingBounce = Math.max(0, landingBounce - dt * 6);
+        const sy = 1 - Math.sin(landingBounce * Math.PI) * 0.16;
+        const sx = 1 + Math.sin(landingBounce * Math.PI) * 0.12;
+        playerGroup.scale.set(sx, sy, 1);
+      } else {
+        playerGroup.scale.set(1, 1, 1);
+      }
+
+      // Seamless barrel roll without backward unwinding
+      if (rollAnimTimer > 0) {
+        rollAnimTimer -= dt;
+        playerGroup.rotation.z += 16 * dt;
+        if (rollAnimTimer <= 0) {
+          playerGroup.rotation.z = Math.atan2(Math.sin(playerGroup.rotation.z), Math.cos(playerGroup.rotation.z));
+        }
+      } else {
+        const targetBank = Math.max(-0.52, Math.min(0.52, velocityX * 0.038));
+        playerGroup.rotation.z += (targetBank - playerGroup.rotation.z) * Math.min(1, 18 * dt);
+      }
+
+      const targetYaw = Math.max(-0.22, Math.min(0.22, -velocityX * 0.015));
+      playerGroup.rotation.y += (targetYaw - playerGroup.rotation.y) * Math.min(1, 18 * dt);
+      playerGroup.rotation.x = isGrounded ? 0 : Math.max(-0.32, Math.min(0.32, velocityY * 0.022));
+
+      trailTimer += dt;
+      if (trailTimer >= (nitroTimer > 0 ? 0.025 : 0.06)) {
+        trailTimer = 0;
+        spawnEngineTrail(worldX, playerY);
+      }
+
+      const pulse = 0.85 + Math.sin(performance.now() * 0.03) * 0.28;
+      engineGlow.scale.set(pulse, pulse, pulse * (nitroTimer > 0 ? 2.4 : 1.4));
+      if (hasShield) {
+        shieldMesh.rotation.y += 2.5 * dt;
+        shieldMesh.rotation.x += 1.2 * dt;
+      }
+
+      if (nitroTimer > 0) {
+        nitroAuraMesh.rotation.z += 8 * dt;
+        nitroTimer -= dt;
+        if (nitroTimer <= 0) {
+          nitroTimer = 0;
+          invulnTimer = 0.6;
+        }
+        updatePowerUI();
+      }
+      if (slowTimer > 0) {
+        slowTimer -= dt;
+        if (slowTimer <= 0) slowTimer = 0;
+        updatePowerUI();
+      }
+      if (magnetTimer > 0) magnetTimer -= dt;
+
+      let camOffsetX = worldX * 0.35;
+      let camOffsetY = 4.4 + playerY * 0.25;
+      if (shakeTimer > 0) {
+        shakeTimer -= dt;
+        camOffsetX += (Math.random() - 0.5) * 0.45;
+        camOffsetY += (Math.random() - 0.5) * 0.35;
+      }
+      camera.position.x += (camOffsetX - camera.position.x) * Math.min(1, 12 * dt);
+      camera.position.y += (camOffsetY - camera.position.y) * Math.min(1, 10 * dt);
+      camera.lookAt(worldX * 0.2, 0.8, 12);
+
+      if (invulnTimer > 0) {
+        invulnTimer -= dt;
+        playerGroup.visible = Math.floor(invulnTimer * 16) % 2 === 0;
+        if (invulnTimer <= 0) playerGroup.visible = true;
+      } else {
+        playerGroup.visible = true;
+      }
+
+      if (combo > 1) {
+        comboTimer -= dt;
+        if (comboTimer <= 0) {
+          combo = 1;
+          updateComboUI();
+        }
+      }
+
+      const diff = DIFF_CONFIG[settings.difficulty] || DIFF_CONFIG.normal;
+      score += dt * 10 * diff.scoreMult * combo * (nitroTimer > 0 ? 2 : 1);
+      scoreValEl.textContent = Math.floor(score);
+      applySceneBiome(Math.floor(score / 300));
+
+      gameSpeed = Math.min(diff.maxSpeed, diff.baseSpeed + score * 0.008);
+      spawnInterval = Math.max(0.28, (diff.spawnStart - score * 0.00025) / (nitroMult * slowMult));
+
+      spawnTimer += dt;
+      if (spawnTimer >= spawnInterval) {
+        spawnTimer = 0;
+        spawnWave();
+      }
+
+      for (let i = obstacles.length - 1; i >= 0; i--) {
+        const obs = obstacles[i];
+        obs.mesh.position.z -= activeSpeed * dt;
+        if (obs.spinType === 1) obs.mesh.rotation.z += 4.5 * dt;
+
+        const dx = Math.abs(worldX - obs.mesh.position.x);
+        const dz = Math.abs(0 - obs.mesh.position.z);
+
+        if (dx < obs.halfW + 0.36 && playerY < obs.heightH && dz < 0.78) {
+          if (nitroTimer > 0) {
+            const smashPts = Math.round(50 * diff.scoreMult);
+            score += smashPts;
+            showToast(`+${smashPts} YORIB O'TDI!`, "#fb923c");
+            spawnBurst(obs.mesh.position.x, 0.8, obs.mesh.position.z, 0xf97316, 16);
+            scene.remove(obs.mesh);
+            obstacles.splice(i, 1);
+            shakeTimer = 0.14;
+            playTone(340, 0.12, "square", 0.18);
+            continue;
+          }
+
+          if (invulnTimer <= 0) {
+            spawnBurst(obs.mesh.position.x, 0.8, obs.mesh.position.z, SCENES[currentSceneIdx].obstacle, 14);
+            scene.remove(obs.mesh);
+            obstacles.splice(i, 1);
+            shakeTimer = 0.25;
+
+            if (hasShield) {
+              hasShield = false;
+              updatePowerUI();
+              invulnTimer = 0.8;
+              showToast("🛡️ QALQON SAQLADI!", "#38bdf8");
+              playTone(300, 0.2, "triangle", 0.24);
+            } else {
+              lives--;
+              combo = 1;
+              updateHeartsUI();
+              updateComboUI();
+              if (lives <= 0) {
+                endGame();
+                return;
+              }
+              invulnTimer = 1.3;
+              showToast("-1 JON!", "#ff3b6b");
+              playTone(180, 0.25, "sawtooth", 0.24);
+            }
+          }
+          continue;
+        }
+
+        if (obs.mesh.position.z < -8) {
+          scene.remove(obs.mesh);
+          obstacles.splice(i, 1);
+        }
+      }
+
+      for (let i = collectibles.length - 1; i >= 0; i--) {
+        const c = collectibles[i];
+        c.mesh.position.z -= activeSpeed * dt;
+        c.mesh.rotation.y += 4.0 * dt;
+        c.bobPhase += dt * 4;
+        c.mesh.position.y = 0.75 + Math.sin(c.bobPhase) * 0.16;
+
+        if (magnetTimer > 0 && c.mesh.position.z < 20 && c.mesh.position.z > -1) {
+          c.mesh.position.x += (worldX - c.mesh.position.x) * Math.min(1, 8 * dt);
+        }
+
+        const dx = Math.abs(worldX - c.mesh.position.x);
+        const dy = Math.abs((playerY + 0.45) - c.mesh.position.y);
+        const dz = Math.abs(0 - c.mesh.position.z);
+
+        if (dx < 1.0 && dy < 1.25 && dz < 0.95) {
+          if (c.kind === "shield") {
+            hasShield = true;
+            updatePowerUI();
+            showToast("🛡️ QALQON!", "#38bdf8");
+            spawnBurst(c.mesh.position.x, 0.75, c.mesh.position.z, 0x38bdf8, 12);
+            playTone(740, 0.18, "sine", 0.24);
+          } else if (c.kind === "nitro") {
+            activateNitro(true);
+            spawnBurst(c.mesh.position.x, 0.75, c.mesh.position.z, 0xf97316, 14);
+          } else {
+            combo = Math.min(5, combo + 1);
+            comboTimer = 4.5;
+            const pts = Math.round(25 * diff.scoreMult * combo);
+            const coinGain = diff.coinPerCrystal * (progress.doubleCoins ? 2 : 1);
+            score += pts;
+            progress.coins += coinGain;
+            runCoins += coinGain;
+            saveProgress();
+            syncWalletUI();
+            updateComboUI();
+            showToast(`+${pts}  (+${coinGain} 🪙)`, "#fde047");
+            spawnBurst(c.mesh.position.x, 0.75, c.mesh.position.z, 0xfacc15, 10);
+            playTone(880 + combo * 60, 0.1, "sine", 0.22);
+          }
+          scene.remove(c.mesh);
+          collectibles.splice(i, 1);
+          continue;
+        }
+
+        if (c.mesh.position.z < -8) {
+          scene.remove(c.mesh);
+          collectibles.splice(i, 1);
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.mesh.position.x += p.vx * dt;
+        p.mesh.position.y += p.vy * dt;
+        p.vy -= 18 * dt;
+        p.mesh.position.z += p.vz * dt;
+        p.mesh.rotation.x += 5 * dt;
+        p.mesh.rotation.y += 5 * dt;
+        p.life -= dt;
+        p.mesh.scale.setScalar(Math.max(0.01, p.life * 1.8));
+        if (p.life <= 0) {
+          scene.remove(p.mesh);
+          particles.splice(i, 1);
+        }
+      }
+    }
+
+    // Shop rendering
+    function renderShop() {
+      syncWalletUI();
+      tabSkinsBtn.classList.toggle("active", shopTab === "skins");
+      tabPowerBtn.classList.toggle("active", shopTab === "powers");
+      shopListEl.innerHTML = "";
+
+      if (shopTab === "skins") {
+        SKINS.forEach((skin) => {
+          const owned = progress.ownedSkins.includes(skin.id);
+          const equipped = progress.equippedSkin === skin.id;
+
+          const row = document.createElement("div");
+          row.className = `shop-item ${equipped ? "equipped" : ""}`;
+
+          const info = document.createElement("div");
+          info.className = "shop-item-info";
+          info.innerHTML = `<div class="shop-item-name">${skin.name}</div><div class="shop-item-desc">${skin.desc}</div>`;
+
+          const btn = document.createElement("button");
+          if (equipped) {
+            btn.className = "shop-buy-btn active-skin";
+            btn.textContent = "TANLANGAN ✓";
+            btn.disabled = true;
+          } else if (owned) {
+            btn.className = "shop-buy-btn equip";
+            btn.textContent = "TANLASH";
+            btn.addEventListener("click", () => {
+              progress.equippedSkin = skin.id;
+              saveProgress();
+              buildPlayerShip();
+              renderShop();
+              playTone(680, 0.1, "sine", 0.2);
+            });
+          } else {
+            btn.className = "shop-buy-btn";
+            btn.textContent = `${skin.price} 🪙`;
+            btn.disabled = progress.coins < skin.price;
+            btn.addEventListener("click", () => {
+              if (progress.coins < skin.price) return;
+              progress.coins -= skin.price;
+              progress.ownedSkins.push(skin.id);
+              progress.equippedSkin = skin.id;
+              saveProgress();
+              buildPlayerShip();
+              renderShop();
+              playTone(880, 0.18, "triangle", 0.24);
+            });
+          }
+
+          row.appendChild(info);
+          row.appendChild(btn);
+          shopListEl.appendChild(row);
+        });
+      } else {
+        const magLv = progress.magnetLevel || 0;
+        const heartLv = progress.extraHearts || 0;
+        const powers = [
+          {
+            name: "🔥 Nitro Power (+1 zaryad)",
+            desc: `Giper-tezlik va o'lmaslik (Zaxira: ${progress.nitroStock} ta)`,
+            price: 120,
+            disabled: false,
+            btnText: "120 🪙",
+            onBuy: () => { progress.coins -= 120; progress.nitroStock += 1; }
+          },
+          {
+            name: "⏱️ Slow-Mo (+1 zaryad)",
+            desc: `5 soniya vaqtni sekinlashtirish (Zaxira: ${progress.slowStock} ta)`,
+            price: 150,
+            disabled: false,
+            btnText: "150 🪙",
+            onBuy: () => { progress.coins -= 150; progress.slowStock += 1; }
+          },
+          {
+            name: "🛡️ Boshlang'ich Qalqon",
+            desc: progress.startShield ? "Faol: har o'yin qalqon bilan boshlanadi" : "O'yinni darhol qalqon bilan boshlash",
+            price: 180,
+            disabled: progress.startShield,
+            btnText: progress.startShield ? "FAOL ✓" : "180 🪙",
+            onBuy: () => { progress.coins -= 180; progress.startShield = true; }
+          },
+          {
+            name: `🧲 Kristall Magniti (Lv ${magLv}/3)`,
+            desc: magLv >= 3 ? "Maksimal daraja (25 soniya)" : `Kristallarni tortish (Keyingi: ${magLv === 0 ? 8 : magLv === 1 ? 15 : 25}s)`,
+            price: 220 + magLv * 120,
+            disabled: magLv >= 3,
+            btnText: magLv >= 3 ? "MAKS ✓" : `${220 + magLv * 120} 🪙`,
+            onBuy: () => { progress.coins -= (220 + magLv * 120); progress.magnetLevel = magLv + 1; }
+          },
+          {
+            name: `❤️ Qo'shimcha Jon (+1 yurak, ${3 + heartLv}/5)`,
+            desc: heartLv >= 2 ? "Maksimal 5 ta jon faol" : "Boshlang'ich jonlar sonini oshirish",
+            price: 300 + heartLv * 200,
+            disabled: heartLv >= 2,
+            btnText: heartLv >= 2 ? "MAKS ✓" : `${300 + heartLv * 200} 🪙`,
+            onBuy: () => { progress.coins -= (300 + heartLv * 200); progress.extraHearts = heartLv + 1; }
+          },
+          {
+            name: "✨ Nitro Kuchaytirgich (7.5s)",
+            desc: progress.nitroUpgrade ? "Faol: Nitro 7.5 soniya ishlaydi" : "Nitro davomiyligini 5s dan 7.5s ga oshirish",
+            price: 350,
+            disabled: progress.nitroUpgrade,
+            btnText: progress.nitroUpgrade ? "FAOL ✓" : "350 🪙",
+            onBuy: () => { progress.coins -= 350; progress.nitroUpgrade = true; }
+          },
+          {
+            name: "💎 2x Tanga Kuchaytirgich",
+            desc: progress.doubleCoins ? "Faol: barcha tangalar 2 baravar!" : "O'yindagi barcha tanga mukofotlarini 2x qilish",
+            price: 400,
+            disabled: progress.doubleCoins,
+            btnText: progress.doubleCoins ? "FAOL ✓" : "400 🪙",
+            onBuy: () => { progress.coins -= 400; progress.doubleCoins = true; }
+          }
+        ];
+
+        powers.forEach((pw) => {
+          const row = document.createElement("div");
+          row.className = `shop-item ${pw.disabled ? "equipped" : ""}`;
+          const info = document.createElement("div");
+          info.className = "shop-item-info";
+          info.innerHTML = `<div class="shop-item-name">${pw.name}</div><div class="shop-item-desc">${pw.desc}</div>`;
+
+          const btn = document.createElement("button");
+          btn.className = `shop-buy-btn ${pw.disabled ? "active-skin" : ""}`;
+          btn.textContent = pw.btnText;
+          btn.disabled = pw.disabled || progress.coins < pw.price;
+          btn.addEventListener("click", () => {
+            if (pw.disabled || progress.coins < pw.price) return;
+            pw.onBuy();
+            saveProgress();
+            renderShop();
+            playTone(840, 0.16, "triangle", 0.24);
+          });
+
+          row.appendChild(info);
+          row.appendChild(btn);
+          shopListEl.appendChild(row);
+        });
+      }
+    }
+
+    openShopBtn.addEventListener("click", () => {
+      initAudio();
+      renderShop();
+      menuCard.classList.add("hidden");
+      shopCard.classList.remove("hidden");
+    });
+
+    function closeShop() {
+      shopCard.classList.add("hidden");
+      menuCard.classList.remove("hidden");
+    }
+
+    closeShopBtn.addEventListener("click", closeShop);
+    shopBackBtn.addEventListener("click", closeShop);
+    tabSkinsBtn.addEventListener("click", () => { shopTab = "skins"; renderShop(); });
+    tabPowerBtn.addEventListener("click", () => { shopTab = "powers"; renderShop(); });
+
+    // Leaderboard rendering
+    function renderLeaderboard() {
+      tabGlobalLbBtn.classList.toggle("active", lbTab === "global");
+      tabLocalLbBtn.classList.toggle("active", lbTab === "local");
+      globalFilterWrap.classList.toggle("hidden", lbTab !== "global");
+
+      playerNameInput.value = progress.playerName;
+      regionSelect.value = progress.region;
+      lbListEl.innerHTML = "";
+
+      if (lbTab === "global") {
+        const filter = lbFilterSelect.value;
+        const combined = GLOBAL_SEED_PLAYERS.map((p) => ({ ...p, isMe: false }));
+        combined.push({
+          name: progress.playerName || "Pilot_UZ",
+          region: progress.region || "UZ",
+          score: progress.bestScore,
+          isMe: true
+        });
+
+        const filtered = filter === "ALL" ? combined : combined.filter((p) => p.region === filter);
+        filtered.sort((a, b) => b.score - a.score);
+
+        filtered.slice(0, 8).forEach((entry, idx) => {
+          const row = document.createElement("div");
+          row.className = `lb-row ${entry.isMe ? "me" : ""}`;
+          row.innerHTML = `
+            <div class="lb-rank">#${idx + 1}</div>
+            <div class="lb-name">${entry.name}${entry.isMe ? " (Siz)" : ""}</div>
+            <div class="lb-meta">${REGION_LABELS[entry.region] || entry.region}</div>
+            <div class="lb-score">${entry.score}</div>
+          `;
+          lbListEl.appendChild(row);
+        });
+      } else {
+        const runs = progress.localRuns || [];
+        if (runs.length === 0) {
+          lbListEl.innerHTML = `<div class="shop-item-desc" style="text-align:center;padding:12px;">Hali mahalliy natijalar yo'q. Birinchi o'yinni o'ynab ko'ring!</div>`;
+          return;
+        }
+        runs.forEach((r, idx) => {
+          const row = document.createElement("div");
+          row.className = "lb-row me";
+          row.innerHTML = `
+            <div class="lb-rank">#${idx + 1}</div>
+            <div class="lb-name">${r.name}</div>
+            <div class="lb-meta">${REGION_LABELS[r.region] || r.region} • ${r.diff}</div>
+            <div class="lb-score">${r.score}</div>
+          `;
+          lbListEl.appendChild(row);
+        });
+      }
+    }
+
+    openLbBtn.addEventListener("click", () => {
+      initAudio();
+      lbFilterSelect.value = progress.region;
+      renderLeaderboard();
+      menuCard.classList.add("hidden");
+      lbCard.classList.remove("hidden");
+    });
+
+    function closeLb() {
+      lbCard.classList.add("hidden");
+      menuCard.classList.remove("hidden");
+    }
+
+    closeLbBtn.addEventListener("click", closeLb);
+    lbBackBtn.addEventListener("click", closeLb);
+    tabGlobalLbBtn.addEventListener("click", () => { lbTab = "global"; renderLeaderboard(); });
+    tabLocalLbBtn.addEventListener("click", () => { lbTab = "local"; renderLeaderboard(); });
+    lbFilterSelect.addEventListener("change", renderLeaderboard);
+
+    playerNameInput.addEventListener("input", (e) => {
+      progress.playerName = e.target.value.trim() || "Pilot_UZ";
+      saveProgress();
+      renderLeaderboard();
+    });
+
+    regionSelect.addEventListener("change", (e) => {
+      progress.region = e.target.value;
+      lbFilterSelect.value = progress.region;
+      saveProgress();
+      renderLeaderboard();
+    });
+
+    // Settings UI bindings
+    function renderSettingsUI() {
+      musicToggleBtn.textContent = settings.musicOn ? "YOQILGAN" : "O'CHIRILGAN";
+      musicToggleBtn.classList.toggle("off", !settings.musicOn);
+      musicVolRange.value = Math.round(settings.musicVol * 100);
+
+      sfxToggleBtn.textContent = settings.sfxOn ? "YOQILGAN" : "O'CHIRILGAN";
+      sfxToggleBtn.classList.toggle("off", !settings.sfxOn);
+      sfxVolRange.value = Math.round(settings.sfxVol * 100);
+
+      sensRange.value = Math.round(settings.sensitivity * 100);
+      sensLabel.textContent = `${settings.sensitivity.toFixed(1)}x`;
+
+      diffGroup.querySelectorAll(".seg-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.diff === settings.difficulty);
+      });
+
+      const d = DIFF_CONFIG[settings.difficulty] || DIFF_CONFIG.normal;
+      diffHint.textContent = `${d.scoreMult}x ochko • +${d.coinPerCrystal} 🪙 / kristal`;
+    }
+
+    openSettingsBtn.addEventListener("click", () => {
+      initAudio();
+      renderSettingsUI();
+      menuCard.classList.add("hidden");
+      settingsCard.classList.remove("hidden");
+    });
+
+    function closeSettings() {
+      saveSettings();
+      syncAudioGains();
+      settingsCard.classList.add("hidden");
+      menuCard.classList.remove("hidden");
+    }
+
+    closeSettingsBtn.addEventListener("click", closeSettings);
+    saveSettingsBtn.addEventListener("click", closeSettings);
+
+    musicToggleBtn.addEventListener("click", () => {
+      initAudio();
+      settings.musicOn = !settings.musicOn;
+      renderSettingsUI();
+      syncAudioGains();
+    });
+
+    musicVolRange.addEventListener("input", (e) => {
+      settings.musicVol = Number(e.target.value) / 100;
+      syncAudioGains();
+    });
+
+    sfxToggleBtn.addEventListener("click", () => {
+      initAudio();
+      settings.sfxOn = !settings.sfxOn;
+      renderSettingsUI();
+      syncAudioGains();
+      if (settings.sfxOn) playTone(660, 0.1, "sine", 0.2);
+    });
+
+    sfxVolRange.addEventListener("input", (e) => {
+      settings.sfxVol = Number(e.target.value) / 100;
+      syncAudioGains();
+    });
+
+    sensRange.addEventListener("input", (e) => {
+      settings.sensitivity = Number(e.target.value) / 100;
+      sensLabel.textContent = `${settings.sensitivity.toFixed(1)}x`;
+    });
+
+    diffGroup.addEventListener("click", (e) => {
+      const btn = e.target.closest(".seg-btn");
+      if (!btn) return;
+      settings.difficulty = btn.dataset.diff;
+      renderSettingsUI();
+    });
+
+    function resize() {
+      if (!renderer || !camera) return;
+      const w = container.clientWidth || window.innerWidth;
+      const h = container.clientHeight || window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      renderer.render(scene, camera);
+    }
+
+    function loop(ts) {
+      const dt = Math.min(0.05, (ts - lastTime) / 1000 || 0.016);
+      lastTime = ts;
+      update(dt);
+      renderer.render(scene, camera);
+      rafId = requestAnimationFrame(loop);
+    }
+
+    window.addEventListener("resize", resize);
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = true;
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = true;
+      if (e.key === " " || e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+        e.preventDefault();
+        triggerJump();
+      }
+      if (e.key === "Shift" || e.key === "e" || e.key === "E") activateNitro(false);
+      if (e.key === "q" || e.key === "Q") activateSlowMo();
+      if (e.key === "Escape") {
+        if (state === "playing") pauseGame();
+        else if (state === "paused") resumeGame();
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") keys.left = false;
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") keys.right = false;
+    });
+
+    container.addEventListener("touchstart", (e) => {
+      initAudio();
+      if (state !== "playing") return;
+      const t = e.touches[0];
+      lastPointerX = t.clientX;
+      touchStartY = t.clientY;
+      isDragging = false;
+      holdDir = t.clientX < (container.clientWidth || window.innerWidth) * 0.5 ? -1 : 1;
+    }, { passive: true });
+
+    container.addEventListener("touchmove", (e) => {
+      if (state !== "playing") return;
+      const t = e.touches[0];
+      const dx = t.clientX - lastPointerX;
+      if (Math.abs(dx) > 1.5) {
+        isDragging = true;
+        holdDir = 0;
+        const w = container.clientWidth || window.innerWidth;
+        targetX = Math.max(-LANE_LIMIT, Math.min(LANE_LIMIT, targetX + (dx / w) * 14 * settings.sensitivity));
+        lastPointerX = t.clientX;
+      }
+      if (touchStartY !== null && touchStartY - t.clientY > 30) {
+        triggerJump();
+        touchStartY = t.clientY;
+      }
+    }, { passive: true });
+
+    container.addEventListener("touchend", () => {
+      isDragging = false;
+      holdDir = 0;
+      touchStartY = null;
+    });
+
+    container.addEventListener("mousedown", (e) => {
+      initAudio();
+      if (state !== "playing") return;
+      lastPointerX = e.clientX;
+      isDragging = false;
+      holdDir = e.clientX < (container.clientWidth || window.innerWidth) * 0.5 ? -1 : 1;
+      const onMouseMove = (ev) => {
+        const dx = ev.clientX - lastPointerX;
+        if (Math.abs(dx) > 1.5) {
+          isDragging = true;
+          holdDir = 0;
+          const w = container.clientWidth || window.innerWidth;
+          targetX = Math.max(-LANE_LIMIT, Math.min(LANE_LIMIT, targetX + (dx / w) * 14 * settings.sensitivity));
+          lastPointerX = ev.clientX;
+        }
+      };
+      const onMouseUp = () => {
+        isDragging = false;
+        holdDir = 0;
+        window.removeEventListener("mousemove", onMouseMove);
+        window.removeEventListener("mouseup", onMouseUp);
+      };
+      window.addEventListener("mousemove", onMouseMove);
+      window.addEventListener("mouseup", onMouseUp);
+    });
+
+    jumpBtn.addEventListener("click", (e) => { e.stopPropagation(); initAudio(); triggerJump(); });
+    nitroBtn.addEventListener("click", (e) => { e.stopPropagation(); initAudio(); activateNitro(false); });
+    slowBtn.addEventListener("click", (e) => { e.stopPropagation(); initAudio(); activateSlowMo(); });
+
+    muteBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      initAudio();
+      const anyOn = settings.musicOn || settings.sfxOn;
+      settings.musicOn = !anyOn;
+      settings.sfxOn = !anyOn;
+      saveSettings();
+      renderSettingsUI();
+      syncAudioGains();
+    });
+
+    pauseBtn.addEventListener("click", (e) => { e.stopPropagation(); pauseGame(); });
+    startBtn.addEventListener("click", startGame);
+    resumeBtn.addEventListener("click", resumeGame);
+    backMenuBtn.addEventListener("click", showMainMenu);
+
+    window.onload = () => {
+      initThree();
+      renderSettingsUI();
+      syncWalletUI();
+      syncAudioGains();
+      lastTime = performance.now();
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(loop);
+    };
+  </script>
+</body>
+</html>
